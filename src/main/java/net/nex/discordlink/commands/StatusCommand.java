@@ -26,7 +26,7 @@ public class StatusCommand {
                 ? bridge.isConnected()
                 : jda != null && jda.getStatus() == JDA.Status.CONNECTED;
         int guildCount = bridge != null ? (bridge.isConnected() ? 1 : 0) : jda == null ? 0 : jda.getGuilds().size();
-        String databaseType = plugin.getConfig().getString("database-settings.type", "sqlite").toUpperCase();
+        String databaseType = plugin.getConfig().getString("database-settings.type", "sqlite").toUpperCase(java.util.Locale.ROOT);
         String botStatus = localizedState(botConnected);
         String securityStatus = localizedState(plugin.getSecurityManager() != null);
         String proxyMode = plugin.getConfig().getBoolean("proxy.enabled", false)

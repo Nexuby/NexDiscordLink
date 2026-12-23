@@ -208,7 +208,7 @@ public class RoleManager {
         // 2. Vault Role Sync
         if (plugin.getConfig().getBoolean("sync.role-sync.enabled", false) && primaryGroup != null) {
             Set<String> managedRoleIds = getManagedRoleIds();
-            String targetRoleId = plugin.getConfig().getString("sync.role-sync.vault-groups." + primaryGroup.toLowerCase());
+            String targetRoleId = plugin.getConfig().getString("sync.role-sync.vault-groups." + primaryGroup.toLowerCase(java.util.Locale.ROOT));
 
             // Also try original case
             if (targetRoleId == null) {
