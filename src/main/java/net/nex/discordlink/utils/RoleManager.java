@@ -39,6 +39,31 @@ public class RoleManager {
         return permission != null;
     }
 
+    /** All groups of an online player; empty without Vault. Main thread only. */
+    public java.util.List<String> groupsOf(Player player) {
+        if (permission == null && !setupPermissions()) return java.util.List.of();
+        try {
+            java.util.Set<String> groups = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+            String[] all = permission.getPlayerGroups(null, player);
+            if (all != null) groups.addAll(java.util.Arrays.asList(all));
+            String primary = permission.getPrimaryGroup(player);
+            if (primary != null) groups.add(primary);
+            return new ArrayList<>(groups);
+        } catch (RuntimeException exception) { // also "this plugin has no groups"
+            return java.util.List.of();
+        }
+    }
+
+    /** Null when it is not known. */
+    public String primaryGroupOf(org.bukkit.OfflinePlayer player) {
+        if (permission == null) return null;
+        try {
+            return permission.getPrimaryGroup(null, player);
+        } catch (RuntimeException exception) {
+            return null;
+        }
+    }
+
     /**
      * Get all managed Discord role IDs from the vault-groups config section.
      */
@@ -61,6 +86,10 @@ public class RoleManager {
      * Called from Bukkit main thread (e.g., on join).
      */
     public void syncPlayerRole(Player player) {
+        if (plugin.getMcapiBridge() != null) {
+            plugin.getMcapiBridge().sendRank(player, true);
+            return;
+        }
         // Get Discord ID (database call) - run async
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             String discordId = plugin.getDatabaseManager().getDiscordId(player.getUniqueId());
@@ -243,6 +272,10 @@ public class RoleManager {
      * Called when a player unlinks.
      */
     public void removePlayerRoles(String discordId) {
+        if (plugin.getMcapiBridge() != null) {
+            plugin.getMcapiBridge().sendUnlinked(discordId);
+            return;
+        }
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             if (plugin.getDiscordBot() == null || plugin.getDiscordBot().getJda() == null) return;
 

@@ -24,7 +24,7 @@ NexDiscordLink, Discord'u yalnızca sohbet aktarımı için değil Minecraft hes
 | Yönetim | Otomatik config/lang doctor, hassas veri maskeleme, PlaceholderAPI önbelleği |
 | Yerelleştirme | Türkçe ve İngilizce mesajlar, Minecraft alternatifleri ve Discord komutları |
 
-**Dokümantasyon:** [Kurulum](#kurulum) · [Minecraft komutları](#minecraft-komutları) · [Discord komutları](#discord-komutları) · [Mesaj özelleştirme](#discord-mesajlarını-özelleştirme) · [Güvenlik](#güvenlik) · [Sorun giderme](#sorun-giderme)
+**Dokümantasyon:** [Hızlı başlangıç](#mcapitr-botuyla-hızlı-başlangıç) · [Kendi botunuzla kurulum](#kendi-botunuzla-kurulum) · [Minecraft komutları](#minecraft-komutları) · [Discord komutları](#discord-komutları) · [Mesaj özelleştirme](#discord-mesajlarını-özelleştirme) · [Güvenlik](#güvenlik) · [Sorun giderme](#sorun-giderme)
 
 ## Öne çıkan özellikler
 
@@ -56,16 +56,39 @@ NexDiscordLink, Discord'u yalnızca sohbet aktarımı için değil Minecraft hes
 
 - Java 17 veya üzeri
 - Spigot/Paper 1.16.5 veya üzeri
-- Discord botu
+- Ücretsiz [MCAPI.TR Discord botu](https://mcapi.tr/tr/discord-bot) ya da kendi Discord botunuz
 - Rol senkronizasyonu için isteğe bağlı Vault ve uyumlu bir yetki eklentisi
 - Placeholder kullanımı için isteğe bağlı PlaceholderAPI
 - Proxy modu için bütün backend sunucularının erişebildiği MySQL veritabanı
 
-Discord Developer Portal üzerinden bot için `Server Members Intent` ve `Message Content Intent` seçeneklerini etkinleştirin.
+Kendi botunuzu kullanıyorsanız Discord Developer Portal üzerinden bot için `Server Members Intent` ve `Message Content Intent` seçeneklerini etkinleştirin.
 
 Kullanılan özelliklere göre bot rolünde `View Channels`, `Send Messages`, `Embed Links`, `Manage Roles`, `Manage Nicknames` ve ban senkronizasyonu açıksa `Ban Members` izinleri bulunmalıdır. Bot rolü, yöneteceği rollerin üzerinde olmalıdır.
 
-## Kurulum
+## MCAPI.TR botuyla hızlı başlangıç
+
+Discord uygulaması oluşturmanız, token almanız ya da port açmanız gerekmez.
+
+1. `NexDiscordLink-<sürüm>.jar` dosyasını sunucunun `plugins` klasörüne kopyalayın ve sunucuyu yeniden başlatın.
+2. [MCAPI.TR botunu](https://mcapi.tr/tr/discord-bot) Discord sunucunuza ekleyin.
+3. Discord'da `/eklenti bağla` yazın. Bot, tek kullanımlık bir kod içeren bir komut gösterir.
+4. Bu komutu sunucu konsoluna girin: `nexdiscord connect ABCD-EFGH`. Sunucuya ad vermek için adı sona ekleyin: `nexdiscord connect ABCD-EFGH Survival`.
+
+Kalan her şeyi Discord'da `/eklenti` komutuyla ya da [mcapi.tr/tr/dashboard/bot](https://mcapi.tr/tr/dashboard/bot) adresindeki web panelinden ayarlarsınız: oyun sohbetinin görüneceği kanal, oyundaki rütbelere verilecek roller ve oyuncuların hesaplarını eşlediği mesaj.
+
+| MCAPI.TR botuyla | Yalnızca kendi botunuzla |
+| --- | --- |
+| Hesap eşleme, giriş ve eşleme kaldırma onayı | Discord → Minecraft rol eşitleme, takma ad ve yasak eşitleme |
+| Vault grubu → Discord rolü | Takviye ve Discord rolü ödülleri |
+| Oyun sohbeti, girişler, ölümler ve başarımlar Discord'da | Webhook avatarları, özel embed'ler, Discord'a denetim mesajları |
+| `/oyuna-yaz` ile oyuna mesaj yazma | Discord'dan konsol komutu |
+
+- Eşlenen hesaplar bu sunucunun veritabanında kalır. Sohbet, MCAPI.TR üzerinden Discord kanalınıza geçer ve saklanmaz.
+- Anahtar `plugins/NexDiscordLink/mcapi.key` dosyasındadır. Yalnızca kendi Discord sunucunuz için çalışır; kimseyle paylaşmayın.
+- `/nexdiscord disconnect` bağlantıyı kaldırır. `config.yml` içinde `bot-token` varsa yeniden o kullanılır.
+- Sunucunun `mcapi.tr` adresine HTTPS ile çıkabilmesi gerekir.
+
+## Kendi botunuzla kurulum
 
 1. `NexDiscordLink-<sürüm>.jar` dosyasını sunucunun `plugins` klasörüne kopyalayın.
 2. Sunucuyu bir kez başlatıp yapılandırma dosyalarının oluşmasını bekleyin.
@@ -76,7 +99,7 @@ Kullanılan özelliklere göre bot rolünde `View Channels`, `Send Messages`, `E
 7. Sunucuyu yeniden başlatın.
 8. Modal eşleme kullanıyorsanız Discord üzerinde `/setup-link` komutunu çalıştırın.
 
-Canlı bot tokenini, veritabanı parolasını, webhook adresini, `secret.key` dosyasını veya çalışan sunucunun yapılandırmasını GitHub'a göndermeyin.
+Canlı bot tokenini, veritabanı parolasını, webhook adresini, `secret.key` ve `mcapi.key` dosyalarını veya çalışan sunucunun yapılandırmasını GitHub'a göndermeyin.
 
 ## Hızlı yapılandırma
 
@@ -161,6 +184,8 @@ IP değişikliği doğrulaması ve Discord üzerinden eşleme kaldırma onayı g
 | `/2fa disable <kod>` | `/ikifaktör kapat <kod>`, `/ikifaktor kapat <kod>` | 2FA'yı doğrulama koduyla kapatır. |
 | `/nexdiscord reload` | `/discordyönet yenile`, `/discordyonet yenile` | Yapılandırmayı, veritabanını, zamanlayıcıları ve botu yeniler. |
 | `/nexdiscord status` | `/discordyönet durum`, `/discordyonet kontrol` | Veritabanı, bot, Discord sunucusu ve güvenlik durumunu gösterir. |
+| `/nexdiscord connect <kod> [ad]` | `/discordyönet bağla <kod> [ad]` | Sunucuyu MCAPI.TR botuna bağlar. |
+| `/nexdiscord disconnect` | `/discordyönet ayır` | MCAPI.TR botuyla bağlantıyı kaldırır. |
 | `/nexdiscord sync [oyuncu\|all]` | `/discordyönet senkronize [oyuncu\|tümü]` | Rol senkronizasyonunu hemen başlatır. |
 | `/nexdiscord resetreward <oyuncu\|all>` | `/discordyönet ödülsıfırla <oyuncu\|all>` | Eşleme ödülü sayaçlarını sıfırlar. |
 
@@ -391,6 +416,7 @@ Config doctor; YAML okunabilirliğini, eksik ve bilinmeyen ayarları, değer tü
 
 Hata ve uyarılar tanı amaçlıdır; doctor dosyaları kendiliğinden değiştirmez ve eklentiyi tek başına kapatmaz. Eski yapılandırmalarda bulunmayan ayarlar eklenti içi varsayılanları kullanmaya devam eder ve gerektiğinde sunucu yapılandırmasına eklenebilmeleri için uyarı olarak gösterilir.
 
+- **`/nexdiscord connect` kodu kabul etmiyor:** Kod bir kez ve on dakika çalışır. `/eklenti bağla` ile yeni bir kod alın.
 - **Bot başlamıyor:** Tokeni, privileged intent seçeneklerini ve ağ erişimini kontrol edin.
 - **Slash komutları görünmüyor:** Önce eklentinin başarıyla başladığını ve botun doğru uygulama hesabına ait olduğunu doğrulayın.
 - **Roller değişmiyor:** Bot rol sırasını, `Manage Roles` iznini, Vault bağlantısını ve rol kimliklerini kontrol edin.

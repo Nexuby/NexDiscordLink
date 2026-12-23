@@ -1,6 +1,7 @@
 package net.nex.discordlink.utils;
 
 import net.nex.discordlink.NexDiscordLink;
+import net.nex.discordlink.mcapi.McapiBridge;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -49,10 +50,12 @@ public final class DoctorService {
         validateTypes(user, bundled, report);
 
         ConfigurationSection config = plugin.getConfig();
-        validateToken(config, report);
+        boolean ownBot = McapiBridge.readKey(plugin) == null;
+        if (ownBot) validateToken(config, report);
         validateEnums(config, report);
         validateNumbers(config, report);
-        validateDiscordIds(config, report);
+        // With the MCAPI.TR bot these are set up in Discord.
+        if (ownBot && hasToken(config)) validateDiscordIds(config, report);
         validateUrlsAndColors(config, report);
         validateFeatureDependencies(config, report);
         return report;
@@ -127,10 +130,12 @@ public final class DoctorService {
     }
 
     private void validateToken(ConfigurationSection config, Report report) {
+        if (!hasToken(config)) report.warning(message("doctor.bot_token_missing"));
+    }
+
+    private boolean hasToken(ConfigurationSection config) {
         String token = string(config, "bot-token", "");
-        if (token.isEmpty() || token.equalsIgnoreCase("YOUR_BOT_TOKEN_HERE")) {
-            report.error(message("doctor.bot_token_missing"));
-        }
+        return !token.isEmpty() && !token.equalsIgnoreCase("YOUR_BOT_TOKEN_HERE");
     }
 
     private void validateEnums(ConfigurationSection config, Report report) {

@@ -22,6 +22,12 @@ public class UnlinkManager {
     }
 
     public boolean requestDiscordApproval(Player player, String discordId) {
+        if (plugin.getMcapiBridge() != null) {
+            if (!plugin.getMcapiBridge().isConnected()) return false;
+            UUID uuid = player.getUniqueId();
+            plugin.getMcapiBridge().askUnlink(player, discordId, approvals.create(uuid, discordId), () -> notifyDeliveryFailure(uuid));
+            return true;
+        }
         if (plugin.getDiscordBot() == null || plugin.getDiscordBot().getJda() == null) return false;
 
         String token = approvals.create(player.getUniqueId(), discordId);

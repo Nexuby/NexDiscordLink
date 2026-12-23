@@ -12,7 +12,13 @@
 
 # NexDiscordLink Configuration File
 
-bot-token: "YOUR_BOT_TOKEN_HERE" # Replace with your Discord Bot Token
+# The easy way needs no token: invite the MCAPI.TR Discord bot (https://mcapi.tr/discord-bot),
+# type /plugin connect in Discord and enter the command it shows in this server's console.
+# With your own Discord bot instead, put its token here.
+bot-token: "YOUR_BOT_TOKEN_HERE"
+
+mcapi:
+  url: "https://mcapi.tr" # Where the MCAPI.TR bot is reached; the key is kept in mcapi.key
 
 settings:
   language: "en" # Options: en, tr

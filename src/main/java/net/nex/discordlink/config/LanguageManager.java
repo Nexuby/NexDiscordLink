@@ -28,8 +28,8 @@ public class LanguageManager {
         fallbackConfig = null;
 
         // Always save default language files (won't overwrite if exists)
-        plugin.saveResource("lang/messages_en.yml", false);
-        plugin.saveResource("lang/messages_tr.yml", false);
+        saveDefault("lang/messages_en.yml");
+        saveDefault("lang/messages_tr.yml");
 
         File langFile = new File(plugin.getDataFolder(), "lang/messages_" + lang + ".yml");
 
@@ -128,5 +128,10 @@ public class LanguageManager {
             matcher = pattern.matcher(message);
         }
         return ChatColor.translateAlternateColorCodes('&', message);
+    }
+
+    /** saveResource warns in the console when the file is already there. */
+    private void saveDefault(String path) {
+        if (!new File(plugin.getDataFolder(), path).exists()) plugin.saveResource(path, false);
     }
 }

@@ -17,6 +17,12 @@ public final class CommandAliases {
     private static final Set<String> SYNC = Set.of(
             "sync", "senkronize", "esitle", "eşitle"
     );
+    private static final Set<String> CONNECT = Set.of(
+            "connect", "bagla", "bağla", "baglan", "bağlan"
+    );
+    private static final Set<String> DISCONNECT = Set.of(
+            "disconnect", "ayir", "ayır"
+    );
     private static final Set<String> TWO_FACTOR_COMMANDS = Set.of(
             "2fa", "ikifaktor", "ikifaktör", "ikiasamali", "ikiaşamalı"
     );
@@ -47,6 +53,14 @@ public final class CommandAliases {
 
     public static boolean isSync(String value) {
         return SYNC.contains(normalize(value));
+    }
+
+    public static boolean isConnect(String value) {
+        return CONNECT.contains(normalize(value));
+    }
+
+    public static boolean isDisconnect(String value) {
+        return DISCONNECT.contains(normalize(value));
     }
 
     public static TwoFactorAction getTwoFactorAction(String value) {

@@ -39,7 +39,9 @@ public class LinkCommand implements CommandExecutor {
             return true;
         }
         String messageKey;
-        if (plugin.getLinkManager().isDmEnabled() && plugin.getLinkManager().isModalEnabled()) {
+        if (plugin.getMcapiBridge() != null) {
+            messageKey = "commands.link_code_generated_mcapi";
+        } else if (plugin.getLinkManager().isDmEnabled() && plugin.getLinkManager().isModalEnabled()) {
             messageKey = "commands.link_code_generated_both";
         } else if (plugin.getLinkManager().isModalEnabled()) {
             messageKey = "commands.link_code_generated_modal";

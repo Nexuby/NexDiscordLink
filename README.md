@@ -24,7 +24,7 @@ NexDiscordLink is a production-oriented Spigot/Paper integration for communities
 | Operations | Automatic config/lang doctors, sensitive-data redaction, PlaceholderAPI cache |
 | Localization | English and Turkish messages, Minecraft aliases, and Discord commands |
 
-**Documentation:** [Installation](#installation) · [Minecraft commands](#minecraft-commands) · [Discord commands](#discord-commands) · [Message customization](#discord-message-customization) · [Security](#security) · [Troubleshooting](#troubleshooting)
+**Documentation:** [Quick start](#quick-start-with-the-mcapitr-bot) · [Installation with your own bot](#installation-with-your-own-bot) · [Minecraft commands](#minecraft-commands) · [Discord commands](#discord-commands) · [Message customization](#discord-message-customization) · [Security](#security) · [Troubleshooting](#troubleshooting)
 
 ## Feature highlights
 
@@ -56,16 +56,39 @@ NexDiscordLink is a production-oriented Spigot/Paper integration for communities
 
 - Java 17 or newer
 - Spigot or Paper 1.16.5 or newer
-- A Discord bot
+- The free [MCAPI.TR Discord bot](https://mcapi.tr/discord-bot), or a Discord bot of your own
 - Optional: Vault and a compatible permissions plugin for group synchronization
 - Optional: PlaceholderAPI for placeholders
 - A MySQL database reachable by every backend when proxy mode is enabled
 
-Enable the `Server Members Intent` and `Message Content Intent` privileged options in the Discord Developer Portal.
+With your own bot, enable the `Server Members Intent` and `Message Content Intent` privileged options in the Discord Developer Portal.
 
 Depending on the enabled features, the bot role needs `View Channels`, `Send Messages`, `Embed Links`, `Manage Roles`, `Manage Nicknames`, and—when ban synchronization is enabled—`Ban Members`. The bot role must be above every role it manages.
 
-## Installation
+## Quick start with the MCAPI.TR bot
+
+No Discord application, no token and no open port are needed.
+
+1. Copy `NexDiscordLink-<version>.jar` into the server's `plugins` directory and restart the server.
+2. [Invite the MCAPI.TR bot](https://mcapi.tr/discord-bot) to your Discord server.
+3. Type `/plugin connect` in Discord. The bot shows a command with a one-time code.
+4. Enter that command in the server console: `nexdiscord connect ABCD-EFGH`. To give the server a name of its own, add it at the end: `nexdiscord connect ABCD-EFGH Survival`.
+
+The rest is set up in Discord with `/plugin`, or in the web panel at [mcapi.tr/dashboard/bot](https://mcapi.tr/dashboard/bot): the channel that shows the game chat, the roles for in-game ranks and the message players link their account with.
+
+| With the MCAPI.TR bot | Only with your own bot |
+| --- | --- |
+| Account linking, login and unlink approval | Discord → Minecraft role sync, nickname and ban sync |
+| Vault group → Discord role | Rewards for boosts and Discord roles |
+| Game chat, joins, deaths and advancements in Discord | Webhook avatars, custom embeds, audit messages in Discord |
+| Writing to the game with `/say` | Discord console command |
+
+- Linked accounts stay in this server's database. Chat passes through MCAPI.TR to your Discord channel and is not stored.
+- The key is kept in `plugins/NexDiscordLink/mcapi.key`. It only works for your own Discord server; do not share it.
+- `/nexdiscord disconnect` ends the connection. A `bot-token` in `config.yml` is used again then.
+- The server needs outgoing HTTPS access to `mcapi.tr`.
+
+## Installation with your own bot
 
 1. Copy `NexDiscordLink-<version>.jar` into the server's `plugins` directory.
 2. Start the server once and wait for the configuration files to be generated.
@@ -75,7 +98,7 @@ Depending on the enabled features, the bot role needs `View Channels`, `Send Mes
 6. Start the server again.
 7. If modal linking is enabled, run `/setup-link` on Discord to publish the linking message.
 
-Never commit a live bot token, database password, webhook URL, `secret.key`, or a production server configuration to GitHub.
+Never commit a live bot token, database password, webhook URL, `secret.key`, `mcapi.key`, or a production server configuration to GitHub.
 
 ## Quick configuration
 
@@ -160,6 +183,8 @@ Features that require immediate Discord DMs—such as IP-change verification and
 | `/2fa disable <code>` | `/ikifaktör kapat <kod>`, `/ikifaktor kapat <kod>` | Disables TOTP after verifying the code. |
 | `/nexdiscord reload` | `/discordyönet yenile`, `/discordyonet yenile` | Reloads configuration, database, schedulers, and the bot. |
 | `/nexdiscord status` | `/discordyönet durum`, `/discordyonet kontrol` | Checks database, bot, guild, and security health. |
+| `/nexdiscord connect <code> [name]` | `/discordyönet bağla <kod> [ad]` | Connects this server to the MCAPI.TR bot. |
+| `/nexdiscord disconnect` | `/discordyönet ayır` | Ends the connection to the MCAPI.TR bot. |
 | `/nexdiscord sync [player\|all]` | `/discordyönet senkronize [oyuncu\|tümü]` | Starts role synchronization immediately. |
 | `/nexdiscord resetreward <player\|all>` | `/discordyönet ödülsıfırla <oyuncu\|all>` | Resets link-reward counters. |
 
@@ -390,6 +415,7 @@ The configuration doctor checks YAML readability, missing and unknown settings, 
 
 Errors and warnings are diagnostic: the doctor does not rewrite files or disable the plugin by itself. Settings omitted from an older configuration continue to use bundled defaults and are reported as warnings so they can be copied into the server configuration when customization is needed.
 
+- **`/nexdiscord connect` says the code is wrong:** A code works once and for ten minutes. Get a new one with `/plugin connect`.
 - **The bot does not start:** Check the token, privileged intents, and network access.
 - **Slash commands are missing:** Confirm that the plugin started successfully and that the token belongs to the expected Discord application.
 - **Roles are not synchronized:** Check the bot role hierarchy, `Manage Roles` permission, Vault connection, and configured role IDs.

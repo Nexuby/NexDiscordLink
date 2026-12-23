@@ -24,6 +24,7 @@ public class NexDiscordLink extends JavaPlugin {
     private net.nex.discordlink.utils.DiscordMessageManager discordMessageManager;
     private net.nex.discordlink.integrations.NexDiscordPlaceholderExpansion placeholderExpansion;
     private net.nex.discordlink.utils.UnlinkManager unlinkManager;
+    private volatile net.nex.discordlink.mcapi.McapiBridge mcapiBridge;
     private BukkitTask rewardTask;
     private BukkitTask roleSyncTask;
     private BukkitTask proxyLinkTask;
@@ -78,6 +79,7 @@ public class NexDiscordLink extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new net.nex.discordlink.listeners.SyncListener(this, syncManager), this);
         getServer().getPluginManager().registerEvents(new net.nex.discordlink.listeners.GameEventsListener(this), this);
         getServer().getPluginManager().registerEvents(new net.nex.discordlink.listeners.ChatListener(this), this);
+        getServer().getPluginManager().registerEvents(new net.nex.discordlink.mcapi.McapiListener(this), this);
         getServer().getPluginManager().registerEvents(new net.nex.discordlink.listeners.UpdateListener(this, 130935), this);
 
         // Register Commands
@@ -105,7 +107,7 @@ public class NexDiscordLink extends JavaPlugin {
         startDiscordBot(null, false);
     }
 
-    private void printStartupMessage() {
+    private void printStartupMessage(String startupState) {
         org.bukkit.command.ConsoleCommandSender sender = org.bukkit.Bukkit.getConsoleSender();
         sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&b"));
         sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&b  _   _           _____  _                       _ _     _       _    "));
@@ -120,9 +122,7 @@ public class NexDiscordLink extends JavaPlugin {
         sender.sendMessage(languageManager.getMessage("console.startup_config_loaded"));
         sender.sendMessage(languageManager.getMessage("console.startup_lang_loaded"));
         sender.sendMessage(languageManager.getMessage("console.startup_database_connected"));
-        sender.sendMessage(languageManager.getMessage(
-                discordBot == null ? "console.startup_proxy_worker" : "console.startup_bot_started"
-        ));
+        sender.sendMessage(languageManager.getMessage(startupState));
         sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&f"));
         sender.sendMessage(languageManager.getMessage("console.startup_ready"));
         sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&f"));
@@ -146,6 +146,10 @@ public class NexDiscordLink extends JavaPlugin {
         languageManager.sendMessage(sender, "commands.reload_started");
 
         botGeneration++;
+        if (mcapiBridge != null) {
+            mcapiBridge.stop();
+            mcapiBridge = null;
+        }
         if (discordBot != null) {
             discordBot.stop();
             discordBot = null;
@@ -194,7 +198,9 @@ public class NexDiscordLink extends JavaPlugin {
         if (roleSyncTask != null) {
             roleSyncTask.cancel();
         }
-        if (!getConfig().getBoolean("sync.role-sync.enabled", false)) {
+        // With the MCAPI.TR bot the roles are set up in Discord, so ranks are always worth telling.
+        boolean mcapi = mcapiBridge != null || net.nex.discordlink.mcapi.McapiBridge.readKey(this) != null;
+        if (!mcapi && !getConfig().getBoolean("sync.role-sync.enabled", false)) {
             roleSyncTask = null;
             return;
         }
@@ -203,7 +209,8 @@ public class NexDiscordLink extends JavaPlugin {
         long interval = minutes * 20L * 60L;
         roleSyncTask = getServer().getScheduler().runTaskTimer(this, () -> {
             for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
-                roleManager.syncPlayerRole(player);
+                if (mcapiBridge != null) mcapiBridge.sendRank(player, false);
+                else roleManager.syncPlayerRole(player);
             }
         }, interval, interval);
     }
@@ -223,16 +230,63 @@ public class NexDiscordLink extends JavaPlugin {
         );
     }
 
+    /** Uses the MCAPI.TR bot from now on, in place of a bot of this server's own. */
+    public void startMcapi(String key) {
+        if (mcapiBridge != null) mcapiBridge.stop();
+        botGeneration++;
+        if (discordBot != null) {
+            discordBot.stop();
+            discordBot = null;
+        }
+        mcapiBridge = new net.nex.discordlink.mcapi.McapiBridge(this, key);
+        mcapiBridge.start();
+        scheduleRoleSync();
+    }
+
+    /** Forgets the connection and goes back to this server's own bot, if it has one. */
+    public void stopMcapi() {
+        if (mcapiBridge != null) mcapiBridge.stop();
+        mcapiBridge = null;
+        net.nex.discordlink.mcapi.McapiBridge.deleteKey(this);
+        scheduleRoleSync();
+        if (configManager.hasBotToken()) startDiscordBot(null, true);
+    }
+
+    /** The server was removed in Discord, so the key is worthless. */
+    public void mcapiRemoved(net.nex.discordlink.mcapi.McapiBridge bridge) {
+        if (bridge != mcapiBridge) return;
+        languageManager.sendConsoleMessage("console.mcapi_removed");
+        stopMcapi();
+    }
+
+    private void ready(CommandSender reloadSender, boolean reload, String startupState) {
+        if (!reload) printStartupMessage(startupState);
+        else if (reloadSender != null) languageManager.sendMessage(reloadSender, "commands.reload_success");
+    }
+
     private void startDiscordBot(CommandSender reloadSender, boolean reload) {
+        String mcapiKey = net.nex.discordlink.mcapi.McapiBridge.readKey(this);
+        if (mcapiKey != null) {
+            try {
+                startMcapi(mcapiKey);
+                ready(reloadSender, reload, "console.startup_mcapi");
+                return;
+            } catch (IllegalArgumentException exception) {
+                getLogger().severe(exception.getMessage());
+            }
+        }
         if (getConfig().getBoolean("proxy.enabled", false)
                 && !getConfig().getBoolean("proxy.bot-enabled", true)) {
             this.discordBot = null;
             languageManager.sendConsoleMessage("console.bot_skipped_proxy");
-            if (reload && reloadSender != null) {
-                languageManager.sendMessage(reloadSender, "commands.reload_success");
-            } else {
-                printStartupMessage();
-            }
+            ready(reloadSender, reload, "console.startup_proxy_worker");
+            return;
+        }
+        if (!configManager.hasBotToken()) {
+            // A fresh install: stay enabled, so that /nexdiscord connect works.
+            this.discordBot = null;
+            ready(reloadSender, reload, "console.startup_no_bot");
+            languageManager.sendConsoleMessage("console.bot_not_configured");
             return;
         }
 
@@ -242,11 +296,7 @@ public class NexDiscordLink extends JavaPlugin {
             if (generation != botGeneration || !isEnabled()) return;
 
             if (success) {
-                if (reload) {
-                    languageManager.sendMessage(reloadSender, "commands.reload_success");
-                } else {
-                    printStartupMessage();
-                }
+                ready(reloadSender, reload, "console.startup_bot_started");
                 return;
             }
 
@@ -275,6 +325,9 @@ public class NexDiscordLink extends JavaPlugin {
         }
         if (consoleAppender != null) {
             consoleAppender.unregister();
+        }
+        if (mcapiBridge != null) {
+            mcapiBridge.stop();
         }
         if (discordBot != null) {
             discordBot.stop();
@@ -313,6 +366,11 @@ public class NexDiscordLink extends JavaPlugin {
 
     public net.nex.discordlink.bot.DiscordBot getDiscordBot() {
         return discordBot;
+    }
+
+    /** The connection to the MCAPI.TR bot, or null when this server uses a bot of its own. */
+    public net.nex.discordlink.mcapi.McapiBridge getMcapiBridge() {
+        return mcapiBridge;
     }
 
     public net.nex.discordlink.utils.SecurityManager getSecurityManager() {

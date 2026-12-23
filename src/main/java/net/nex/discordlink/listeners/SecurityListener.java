@@ -67,7 +67,11 @@ public class SecurityListener implements Listener {
             plugin.getAuditLogger().log(IP_CHALLENGE, player.getName(), "New network address requires verification");
 
             // Send DM
-            if (plugin.getDiscordBot() != null && plugin.getDiscordBot().getJda() != null) {
+            if (plugin.getMcapiBridge() != null) {
+                java.util.UUID uuid = player.getUniqueId();
+                plugin.getMcapiBridge().askLogin(player, discordId, verificationToken,
+                        () -> handleDiscordDeliveryFailure(uuid, verificationToken));
+            } else if (plugin.getDiscordBot() != null && plugin.getDiscordBot().getJda() != null) {
                 plugin.getDiscordBot().getJda().retrieveUserById(discordId).queue(user -> {
                     EmbedBuilder embed = plugin.getDiscordMessageManager().createEmbed(
                             "security-login",

@@ -2,6 +2,7 @@ package net.nex.discordlink.commands;
 
 import net.dv8tion.jda.api.JDA;
 import net.nex.discordlink.NexDiscordLink;
+import net.nex.discordlink.mcapi.McapiBridge;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
@@ -20,8 +21,11 @@ public class StatusCommand {
         }
 
         JDA jda = plugin.getDiscordBot() == null ? null : plugin.getDiscordBot().getJda();
-        boolean botConnected = jda != null && jda.getStatus() == JDA.Status.CONNECTED;
-        int guildCount = jda == null ? 0 : jda.getGuilds().size();
+        McapiBridge bridge = plugin.getMcapiBridge();
+        boolean botConnected = bridge != null
+                ? bridge.isConnected()
+                : jda != null && jda.getStatus() == JDA.Status.CONNECTED;
+        int guildCount = bridge != null ? (bridge.isConnected() ? 1 : 0) : jda == null ? 0 : jda.getGuilds().size();
         String databaseType = plugin.getConfig().getString("database-settings.type", "sqlite").toUpperCase();
         String botStatus = localizedState(botConnected);
         String securityStatus = localizedState(plugin.getSecurityManager() != null);

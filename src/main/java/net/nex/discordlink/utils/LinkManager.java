@@ -85,9 +85,20 @@ public class LinkManager {
         return !"DM".equalsIgnoreCase(type);
     }
 
+    public enum LinkResult {
+        SUCCESS, RATE_LIMITED, INVALID_CODE, CODE_IN_USE, ALREADY_LINKED, MINECRAFT_ALREADY_LINKED, FAILED
+    }
+
     public void processLinkCode(String code, String discordId, String discordName, Consumer<String> replyCallback) {
+        link(code, discordId, discordName, (result, playerName) -> replyCallback.accept(result == LinkResult.SUCCESS
+                ? plugin.getLanguageManager().getMessage("link.success", "player", playerName)
+                : plugin.getLanguageManager().getMessage("link." + result.name().toLowerCase(java.util.Locale.ROOT))));
+    }
+
+    /** Links the owner of the code. The callback gets the result and, on success, the player's name. */
+    public void link(String code, String discordId, String discordName, java.util.function.BiConsumer<LinkResult, String> callback) {
         if (isRateLimited(discordId)) {
-            replyCallback.accept(plugin.getLanguageManager().getMessage("link.rate_limited"));
+            callback.accept(LinkResult.RATE_LIMITED, null);
             return;
         }
 
@@ -96,35 +107,35 @@ public class LinkManager {
                 : codeMap.get(code);
         if (uuid == null) {
             recordFailedAttempt(discordId);
-            replyCallback.accept(plugin.getLanguageManager().getMessage("link.invalid_code"));
+            callback.accept(LinkResult.INVALID_CODE, null);
             return;
         }
 
         if (!codesInProgress.add(code)) {
-            replyCallback.accept(plugin.getLanguageManager().getMessage("link.code_in_use"));
+            callback.accept(LinkResult.CODE_IN_USE, null);
             return;
         }
 
         try {
             if (plugin.getDatabaseManager().getPlayerUUID(discordId) != null) {
-                replyCallback.accept(plugin.getLanguageManager().getMessage("link.already_linked"));
+                callback.accept(LinkResult.ALREADY_LINKED, null);
                 return;
             }
 
             if (plugin.getDatabaseManager().isLinked(uuid)) {
                 removeCode(code, uuid);
-                replyCallback.accept(plugin.getLanguageManager().getMessage("link.minecraft_already_linked"));
+                callback.accept(LinkResult.MINECRAFT_ALREADY_LINKED, null);
                 return;
             }
 
             if (!plugin.getDatabaseManager().createPlayer(uuid, discordId)) {
-                replyCallback.accept(plugin.getLanguageManager().getMessage("link.failed"));
+                callback.accept(LinkResult.FAILED, null);
                 return;
             }
 
             removeCode(code, uuid);
             failedAttempts.remove(discordId);
-            completeLink(uuid, discordId, discordName, replyCallback);
+            completeLink(uuid, discordId, discordName, callback);
         } finally {
             codesInProgress.remove(code);
         }
@@ -210,12 +221,12 @@ public class LinkManager {
         plugin.refreshPlaceholders(uuid);
     }
 
-    private void completeLink(UUID uuid, String discordId, String discordName, Consumer<String> replyCallback) {
+    private void completeLink(UUID uuid, String discordId, String discordName, java.util.function.BiConsumer<LinkResult, String> callback) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             OfflinePlayer player = Bukkit.getOfflinePlayer(uuid);
             String playerName = player.getName() != null ? player.getName() : "Unknown";
 
-            replyCallback.accept(plugin.getLanguageManager().getMessage("link.success", "player", playerName));
+            callback.accept(LinkResult.SUCCESS, playerName);
             plugin.getAuditLogger().log(ACCOUNT_LINKED, playerName, "Discord: " + discordName);
 
             // Notify player if online

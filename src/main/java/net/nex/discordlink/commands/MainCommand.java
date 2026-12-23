@@ -13,12 +13,14 @@ public class MainCommand implements CommandExecutor {
     private final ResetRewardCommand resetRewardCommand;
     private final StatusCommand statusCommand;
     private final SyncRolesCommand syncRolesCommand;
+    private final ConnectCommand connectCommand;
 
     public MainCommand(NexDiscordLink plugin) {
         this.plugin = plugin;
         this.resetRewardCommand = new ResetRewardCommand(plugin);
         this.statusCommand = new StatusCommand(plugin);
         this.syncRolesCommand = new SyncRolesCommand(plugin);
+        this.connectCommand = new ConnectCommand(plugin);
     }
 
     @Override
@@ -45,6 +47,12 @@ public class MainCommand implements CommandExecutor {
                 return statusCommand.execute(sender);
             }
 
+            if (CommandAliases.isConnect(args[0])) {
+                return connectCommand.connect(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+            }
+            if (CommandAliases.isDisconnect(args[0])) {
+                return connectCommand.disconnect(sender);
+            }
             if (CommandAliases.isSync(args[0])) {
                 String[] subArgs = new String[args.length - 1];
                 System.arraycopy(args, 1, subArgs, 0, args.length - 1);
@@ -53,6 +61,7 @@ public class MainCommand implements CommandExecutor {
         }
 
         sender.sendMessage(plugin.getLanguageManager().getMessage("commands.help", "version", plugin.getDescription().getVersion()));
+        if (sender.hasPermission("nexdiscord.admin")) sender.sendMessage(plugin.getLanguageManager().getMessage("commands.help_connect"));
         return true;
     }
 }

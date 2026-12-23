@@ -26,4 +26,9 @@ public class ConfigManager {
     public String getBotToken() {
         return config.getString("bot-token", "");
     }
+
+    public boolean hasBotToken() {
+        String token = getBotToken();
+        return token != null && !token.isBlank() && !token.equals("YOUR_BOT_TOKEN_HERE");
+    }
 }
